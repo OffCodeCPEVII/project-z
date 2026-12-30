@@ -131,6 +131,7 @@ class District extends Phaser.Scene{
       gameState.reserve-=n;
       gameState.reloading=false;
       this.updateHud();
+      if(gameState.ammo===0&&gameState.reserve===0)this.toast('OUT OF AMMO');
     });
   }
   gameOver(){gameState.started=false;ui.final.textContent='Infected eliminated: '+gameState.kills+' · Level '+gameState.level;ui.dead.style.display='grid';}
@@ -139,8 +140,10 @@ class District extends Phaser.Scene{
     const k=this.keys;let x=(k.D.isDown||k.RIGHT.isDown?1:0)-(k.A.isDown||k.LEFT.isDown?1:0)+gameState.move.x;let y=(k.S.isDown||k.DOWN.isDown?1:0)-(k.W.isDown||k.UP.isDown?1:0)+gameState.move.y;
     const v=new Phaser.Math.Vector2(x,y).limit(1);this.player.body.setVelocity(v.x*190,v.y*190);
     for(const z of this.zombies.getChildren()){if(!z.active)continue;const a=Phaser.Math.Angle.Between(z.x,z.y,this.player.x,this.player.y);z.body.setVelocity(Math.cos(a)*z.getData('speed'),Math.sin(a)*z.getData('speed'));z.rotation=Math.sin(this.time.now/180+z.x)*.04;}
+    // Safety net: never remain stuck at an empty magazine.
+    if(gameState.ammo<=0&&gameState.reserve>0&&!gameState.reloading)this.reload();
     if(k.R.isDown)this.reload();
-    if(gameState.fireHeld){this.shootAt(gameState.aim);}
+    if(gameState.fireHeld&&gameState.ammo>0&&!gameState.reloading)this.shootAt(gameState.aim);
   }
 }
 
