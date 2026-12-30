@@ -276,9 +276,18 @@ function stopFiring(e){
 window.addEventListener('pointerup',stopFiring);
 window.addEventListener('pointercancel',stopFiring);
 fire.addEventListener('lostpointercapture',stopFiring);
+// Prevent iOS Safari/WebView from scrolling or rubber-banding while the game is being touched.
+const gameSurface=document.getElementById('app');
+['touchmove','gesturestart','gesturechange'].forEach(type=>{
+  document.addEventListener(type,e=>{
+    if(gameState.started && e.target instanceof Element && e.target.closest('#app')){
+      e.preventDefault();
+    }
+  },{passive:false,capture:true});
+});
 const joy=document.getElementById('joy');let joyId=null;
-joy.addEventListener('pointerdown',e=>{if(layoutMode){e.preventDefault();return;}e.preventDefault();joyId=e.pointerId;joy.setPointerCapture(joyId);moveJoy(e);});
-joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId){e.preventDefault();moveJoy(e);}});
+joy.addEventListener('pointerdown',e=>{if(layoutMode){e.preventDefault();return;}e.preventDefault();joyId=e.pointerId;try{joy.setPointerCapture(joyId);}catch(_){}moveJoy(e);},{passive:false});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId){e.preventDefault();moveJoy(e);}},{passive:false});
 joy.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 function moveJoy(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.max(1,Math.hypot(dx,dy)),d=Math.min(1,len/42);gameState.move={x:dx/len*d,y:dy/len*d};}
 ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>joy.addEventListener(ev,()=>{joyId=null;gameState.move={x:0,y:0};}));
