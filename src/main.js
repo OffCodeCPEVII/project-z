@@ -94,10 +94,16 @@ class District extends Phaser.Scene{
     this.physics.add.existing(z);z.body.setCircle(10,-10,-10);z.body.setCollideWorldBounds(true);
     z.setData({hp:3,attackAt:0,speed:rand(35,55)});this.zombies.add(z);
   }
+  aimAt(pointer){
+    if(!this.player?.active)return;
+    const target=this.cameras.main.getWorldPoint(pointer.x,pointer.y);
+    this.player.gun.rotation=Phaser.Math.Angle.Between(this.player.x,this.player.y,target.x,target.y);
+  }
   shootAt(pointer){
     if(!gameState.started||gameState.hp<=0||gameState.reloading||gameState.ammo<=0)return;
-    const now=this.time.now;if(now-gameState.lastShot<230)return;gameState.lastShot=now;gameState.ammo--;
     const target=this.cameras.main.getWorldPoint(pointer.x,pointer.y);
+    this.aimAt(pointer);
+    const now=this.time.now;if(now-gameState.lastShot<230)return;gameState.lastShot=now;gameState.ammo--;
     this.fireBullet(target.x,target.y);this.updateHud();
     // Automatically reload as soon as the magazine becomes empty.
     if(gameState.ammo===0&&gameState.reserve>0)this.reload();
@@ -143,7 +149,11 @@ class District extends Phaser.Scene{
     // Safety net: never remain stuck at an empty magazine.
     if(gameState.ammo<=0&&gameState.reserve>0&&!gameState.reloading)this.reload();
     if(k.R.isDown)this.reload();
-    if(gameState.fireHeld&&gameState.ammo>0&&!gameState.reloading)this.shootAt(gameState.aim);
+    if(gameState.fireHeld){
+      // Track the held pointer every frame; firing cadence must not limit aiming speed.
+      this.aimAt(gameState.aim);
+      if(gameState.ammo>0&&!gameState.reloading)this.shootAt(gameState.aim);
+    }
   }
 }
 
@@ -170,6 +180,7 @@ window.addEventListener('pointermove',e=>{
   if(e.pointerId!==firePointerId)return;
   e.preventDefault();
   gameState.aim={x:e.clientX,y:e.clientY};
+  scene?.aimAt(gameState.aim);
 },{passive:false});
 function stopFiring(e){
   if(firePointerId===null)return;
