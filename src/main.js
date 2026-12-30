@@ -109,7 +109,11 @@ class District extends Phaser.Scene{
   shootWorld(tx,ty){
     if(!gameState.started||gameState.hp<=0||gameState.reloading||gameState.ammo<=0)return;
     this.aimAtWorld(tx,ty);
-    const now=this.time.now;if(now-gameState.lastShot<WEAPONS[gameState.currentWeapon].rate)return;gameState.lastShot=now;gameState.ammo--;gameState.ammoByWeapon[gameState.currentWeapon]=gameState.ammo;
+    const now=this.time.now;
+    if(now-gameState.lastShot<WEAPONS[gameState.currentWeapon].rate)return;
+    gameState.lastShot=now;
+    gameState.ammo--;
+    gameState.ammoByWeapon[gameState.currentWeapon]=gameState.ammo;
     this.fireBullet(tx,ty);this.updateHud();
     if(gameState.ammo===0&&gameState.reserve>0)this.reload();
   }
@@ -133,9 +137,11 @@ class District extends Phaser.Scene{
   spawnDrop(x,y){
     const roll=rand(1,100);
     let type,amount;
-    if(roll<=48){type='ammo';amount=rand(8,18);}
-    else if(roll<=63){type='med';amount=rand(18,30);}
-    else if(roll<=78){type='scrap';amount=rand(1,3);}
+    if(roll<=42){type='ammo';amount=rand(8,18);}
+    else if(roll<=56){type='med';amount=rand(18,30);}
+    else if(roll<=70){type='scrap';amount=rand(1,3);}
+    else if(roll<=77){type='weapon';amount='shotgun';}
+    else if(roll<=81){type='weapon';amount='rifle';}
     else return;
     const color=type==='ammo'?0xe8b84f:type==='med'?0x65c987:type==='weapon'?0xd18cff:0x8eabb8;
     const drop=this.add.container(x,y);
@@ -163,6 +169,16 @@ class District extends Phaser.Scene{
       const before=gameState.hp;
       gameState.hp=Math.min(100,gameState.hp+amount);
       this.toast('HEALTH +' + (gameState.hp-before));
+    }else if(type==='weapon'){
+      if(!gameState.unlockedWeapons.includes(amount)){
+        gameState.unlockedWeapons.push(amount);
+        gameState.ammoByWeapon[amount]=WEAPONS[amount].mag;
+        this.toast(WEAPONS[amount].name+' UNLOCKED');
+      }else{
+        gameState.scrap+=2;
+        this.toast('DUPLICATE GUN · SCRAP +2');
+      }
+      renderInventory();
     }else{
       gameState.scrap=(gameState.scrap||0)+amount;
       this.toast('SCRAP +' + amount);
@@ -173,7 +189,17 @@ class District extends Phaser.Scene{
     const now=this.time.now;if(now-z.getData('attackAt')<850)return;z.setData('attackAt',now);gameState.hp=Math.max(0,gameState.hp-7);this.cameras.main.shake(100,.003);this.updateHud();if(gameState.hp<=0)this.gameOver();
   }
   toast(t){ui.toast.textContent=t;ui.toast.style.opacity=1;this.time.delayedCall(1000,()=>ui.toast.style.opacity=0);}
-  updateHud(){ui.hp.textContent=gameState.hp+' / 100';ui.hpFill.style.width=gameState.hp+'%';ui.hpFill.style.background=gameState.hp<=30?'#e75e4b':gameState.hp<=60?'#e8b85c':'#65c987';ui.ammo.textContent=gameState.ammo+' / '+gameState.reserve;ui.kills.textContent=gameState.kills;ui.level.textContent=String(gameState.level).padStart(2,'0');ui.weaponName.textContent=WEAPONS[gameState.currentWeapon].name;ui.mission.textContent='Eliminate infected: '+gameState.kills+' / 10';ui.xp.textContent='XP '+gameState.xp+' / 100';}
+  updateHud(){
+    ui.hp.textContent=gameState.hp+' / 100';
+    ui.hpFill.style.width=gameState.hp+'%';
+    ui.hpFill.style.background=gameState.hp<=30?'#e75e4b':gameState.hp<=60?'#e8b85c':'#65c987';
+    ui.ammo.textContent=gameState.ammo+' / '+gameState.reserve;
+    ui.kills.textContent=gameState.kills;
+    ui.level.textContent=String(gameState.level).padStart(2,'0');
+    ui.weaponName.textContent=WEAPONS[gameState.currentWeapon].name;
+    ui.mission.textContent='Eliminate infected: '+gameState.kills+' / 10';
+    ui.xp.textContent='XP '+gameState.xp+' / 100';
+  }
   reload(){
     if(gameState.reloading||gameState.ammo===WEAPONS[gameState.currentWeapon].mag)return;
     if(gameState.reserve<=0){if(gameState.ammo===0)this.toast('OUT OF AMMO');return;}
@@ -182,6 +208,7 @@ class District extends Phaser.Scene{
     this.time.delayedCall(1050,()=>{
       const n=Math.min(WEAPONS[gameState.currentWeapon].mag-gameState.ammo,gameState.reserve);
       gameState.ammo+=n;
+      gameState.ammoByWeapon[gameState.currentWeapon]=gameState.ammo;
       gameState.reserve-=n;
       gameState.reloading=false;
       this.updateHud();
