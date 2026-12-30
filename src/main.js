@@ -4,33 +4,23 @@ import './style.css';
 const app = document.querySelector('#app');
 app.innerHTML = `
   <div id="game"></div>
-  <div class="hud">
-    <div class="topbar">
-      <div class="brand">PROJECT Z<small>THE DEAD DISTRICT</small></div>
-      <div class="stats">
-        <div class="panel stat">HEALTH<b id="hp">100 / 100</b></div>
-        <div class="panel stat">AMMO<b id="ammo">12 / 60</b></div>
-        <div class="panel stat">KILLS<b id="kills">0</b></div>
-        <div class="panel stat">LEVEL<b id="level">01</b></div>
-      </div>
-    </div>
-    <div class="bottom">
-      <div class="panel mission"><b>MISSION 01 · SURVIVE</b><span id="mission">Eliminate infected: 0 / 10</span><br><span id="xp">XP 0 / 100</span></div>
-      <div class="controls">
-        <button class="action secondary" id="reload">RELOAD</button>
-        <button class="action" id="fire">FIRE</button>
-      </div>
-      <button class="layout-toggle" id="layoutToggle">ADJUST UI</button>
-      <div class="layout-hint" id="layoutHint">ลากปุ่มไปวางตำแหน่งที่ต้องการ แล้วกด DONE</div>
-    </div>
-  </div>
+  <div class="hud"><div class="topbar"><div class="brand">PROJECT Z<small>THE DEAD DISTRICT</small></div><div class="stats">
+    <div class="panel stat health-stat">HEALTH<b id="hp">100 / 100</b><span class="hp-track"><i id="hpFill"></i></span></div>
+    <div class="panel stat">AMMO<b id="ammo">12 / 60</b></div><div class="panel stat">KILLS<b id="kills">0</b></div><div class="panel stat">LEVEL<b id="level">01</b></div><div class="panel stat weapon-stat">WEAPON<b id="weaponName">SIDEARM</b></div>
+  </div></div><div class="bottom">
+    <div class="panel mission"><b>MISSION 01 · SURVIVE</b><span id="mission">Eliminate infected: 0 / 10</span><br><span id="xp">XP 0 / 100</span></div>
+    <div class="controls"><button class="action utility" id="inventoryBtn">BAG</button><button class="action secondary" id="switchWeapon">SWAP</button><button class="action secondary" id="reload">RELOAD</button><button class="action" id="fire">FIRE</button></div>
+    <button class="layout-toggle" id="layoutToggle">ADJUST UI</button><div class="layout-hint" id="layoutHint">ลากปุ่มไปวางตำแหน่งที่ต้องการ แล้วกด DONE</div>
+  </div></div>
   <div class="joy" id="joy"></div><div class="toast" id="toast"></div>
-  <div class="rotate-screen" id="rotateScreen"><div class="rotate-card"><div class="rotate-icon">▱</div><b>ROTATE YOUR DEVICE</b><span>PROJECT Z is designed for landscape play</span></div></div>\n  <div class="overlay" id="intro"><div class="modal"><h1>PROJECT Z</h1><p>THE DEAD DISTRICT<br>Scavenge. Survive. Keep moving.<br><br>Desktop: WASD to move · Mouse to aim and fire · R to reload<br>Mobile: left joystick to move · FIRE to shoot</p><button class="start" id="start">ENTER THE DISTRICT</button></div></div>
+  <div class="inventory-overlay" id="inventoryOverlay"><section class="inventory-window"><header><div><b>FIELD PACK</b><small>INVENTORY & EQUIPMENT</small></div><button id="inventoryClose">×</button></header><div class="inventory-content"><div class="inventory-section"><h3>WEAPONS</h3><div id="weaponSlots"></div></div><div class="inventory-section"><h3>SUPPLIES</h3><div id="supplySlots"></div></div></div><footer id="inventoryFooter">Items collected in the district appear here.</footer></section></div>
+  <div class="overlay" id="intro"><div class="modal"><h1>PROJECT Z</h1><p>THE DEAD DISTRICT<br>Scavenge. Survive. Keep moving.<br><br>Desktop: WASD · Mouse aim/fire · R reload · I inventory<br>Mobile: joystick · FIRE · SWAP weapon · BAG inventory</p><button class="start" id="start">ENTER THE DISTRICT</button></div></div>
   <div class="overlay" id="dead" style="display:none"><div class="modal"><h1>YOU DIED</h1><p id="final">The district has claimed another survivor.</p><button class="start" id="retry">TRY AGAIN</button></div></div>
 `;
 
-const ui = Object.fromEntries(['hp','ammo','kills','level','mission','xp','toast','intro','dead','final'].map(id=>[id,document.getElementById(id)]));
-const WEAPONS={sidearm:{name:'SIDEARM',mag:12,rate:230,damage:1},shotgun:{name:'SHOTGUN',mag:6,rate:620,damage:3},rifle:{name:'RIFLE',mag:24,rate:105,damage:1}};\nconst gameState={started:false,hp:100,ammo:12,reserve:60,kills:0,xp:0,level:1,reloading:false,fireHeld:false,move:{x:0,y:0},aim:{x:0,y:0},lastShot:0,currentWeapon:'sidearm',unlockedWeapons:['sidearm'],ammoByWeapon:{sidearm:12,shotgun:6,rifle:24},scrap:0};
+const ui = Object.fromEntries(['hp','hpFill','ammo','kills','level','weaponName','mission','xp','toast','intro','dead','final','inventoryOverlay','weaponSlots','supplySlots','inventoryFooter'].map(id=>[id,document.getElementById(id)]));
+const WEAPONS={sidearm:{name:'SIDEARM',mag:12,rate:230,damage:1},shotgun:{name:'SHOTGUN',mag:6,rate:620,damage:3},rifle:{name:'RIFLE',mag:24,rate:105,damage:1}};
+const gameState={started:false,hp:100,ammo:12,reserve:60,kills:0,xp:0,level:1,reloading:false,fireHeld:false,move:{x:0,y:0},aim:{x:0,y:0},lastShot:0,currentWeapon:'sidearm',unlockedWeapons:['sidearm'],ammoByWeapon:{sidearm:12,shotgun:6,rifle:24},scrap:0};
 const WORLD={w:2400,h:1800};
 const rand=(a,b)=>Phaser.Math.Between(a,b);
 
@@ -387,7 +377,8 @@ ui.weaponSlots.addEventListener('click',e=>{
   scene?.updateHud();renderInventory();
 });
 window.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='i'){ui.inventoryOverlay.classList.toggle('open');renderInventory();}});
-\nrestoreLayout();
+
+restoreLayout();
 window.addEventListener('resize',()=>{if(!layoutMode)restoreLayout();});
 function preventTouchScroll(e){e.preventDefault();}
 [fire,document.getElementById('reload'),joy,layoutToggle].forEach(el=>{
