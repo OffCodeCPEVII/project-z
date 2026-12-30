@@ -168,19 +168,31 @@ document.getElementById('retry').addEventListener('click',()=>{Object.assign(gam
 document.getElementById('reload').addEventListener('pointerdown',e=>{e.preventDefault();scene?.reload();});
 const fire=document.getElementById('fire');
 let firePointerId=null;
+// Treat FIRE as a directional pad: the drag vector from its center sets aim.
+function updateFireAim(clientX,clientY){
+  const r=fire.getBoundingClientRect();
+  const dx=clientX-(r.left+r.width/2),dy=clientY-(r.top+r.height/2);
+  const cam=scene?.cameras?.main,player=scene?.player;
+  if(!cam||!player)return;
+  const playerScreenX=(player.x-cam.scrollX)*cam.zoom+cam.x;
+  const playerScreenY=(player.y-cam.scrollY)*cam.zoom+cam.y;
+  const len=Math.max(1,Math.hypot(dx,dy));
+  const reach=260;
+  gameState.aim={x:playerScreenX+(dx/len)*reach,y:playerScreenY+(dy/len)*reach};
+  scene.aimAt(gameState.aim);
+}
 fire.addEventListener('pointerdown',e=>{
   e.preventDefault();
   if(firePointerId!==null)return;
   firePointerId=e.pointerId;
   try{fire.setPointerCapture(firePointerId);}catch(_){}
   gameState.fireHeld=true;
-  gameState.aim={x:e.clientX,y:e.clientY};
+  updateFireAim(e.clientX,e.clientY);
 });
 window.addEventListener('pointermove',e=>{
   if(e.pointerId!==firePointerId)return;
   e.preventDefault();
-  gameState.aim={x:e.clientX,y:e.clientY};
-  scene?.aimAt(gameState.aim);
+  updateFireAim(e.clientX,e.clientY);
 },{passive:false});
 function stopFiring(e){
   if(firePointerId===null)return;
