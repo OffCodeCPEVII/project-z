@@ -49,13 +49,14 @@ class District extends Phaser.Scene{
     const gun=this.add.rectangle(12,-3,18,4,0x252a2c).setOrigin(0,0.5);
     this.player.add([shadow,pack,body,head,gun]);this.player.gun=gun;
     this.physics.add.existing(this.player);this.player.body.setCircle(10, -10,-10);this.player.body.setCollideWorldBounds(true);
-    this.zombies=this.physics.add.group();this.bullets=this.physics.add.group();
+    this.zombies=this.physics.add.group();this.bullets=this.physics.add.group();this.drops=this.physics.add.group();
     this.obstacles=this.physics.add.staticGroup();
     this.buildBuildings();
     this.physics.add.collider(this.player,this.obstacles);
     this.physics.add.collider(this.zombies,this.obstacles);
     this.physics.add.overlap(this.bullets,this.zombies,this.hitZombie,null,this);
     this.physics.add.overlap(this.player,this.zombies,this.bite,null,this);
+    this.physics.add.overlap(this.player,this.drops,this.collectDrop,null,this);
     this.cameras.main.startFollow(this.player,true,.08,.08);
     this.keys=this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,R,SPACE');
     this.input.on('pointerdown',p=>{if(p.leftButtonDown())this.shootAt(p);});
@@ -127,7 +128,46 @@ class District extends Phaser.Scene{
   hitZombie(b,z){
     if(!b.active||!z.active)return;b.destroy();const hp=z.getData('hp')-1;z.setData('hp',hp);
     z.setAlpha(.55);this.time.delayedCall(70,()=>{if(z.active)z.setAlpha(1);});
-    if(hp<=0){const x=z.x,y=z.y;z.destroy();gameState.kills++;gameState.xp+=20;this.add.circle(x,y,10,0x7f3028,.7);if(gameState.xp>=100){gameState.xp-=100;gameState.level++;this.toast('LEVEL UP');}this.updateHud();}
+    if(hp<=0){const x=z.x,y=z.y;z.destroy();gameState.kills++;gameState.xp+=20;this.add.circle(x,y,10,0x7f3028,.7);this.spawnDrop(x,y);if(gameState.xp>=100){gameState.xp-=100;gameState.level++;this.toast('LEVEL UP');}this.updateHud();}
+  }
+  spawnDrop(x,y){
+    const roll=rand(1,100);
+    let type,amount;
+    if(roll<=48){type='ammo';amount=rand(8,18);}
+    else if(roll<=63){type='med';amount=rand(18,30);}
+    else if(roll<=78){type='scrap';amount=rand(1,3);}
+    else return;
+    const color=type==='ammo'?0xe8b84f:type==='med'?0x65c987:0x8eabb8;
+    const drop=this.add.container(x,y);
+    const glow=this.add.circle(0,0,13,color,.22);
+    const box=this.add.rectangle(0,0,17,14,type==='ammo'?0x9c7131:type==='med'?0x3b8d62:0x526b79).setStrokeStyle(2,0x172127);
+    const mark=type==='ammo'?this.add.rectangle(0,0,8,3,0xf8d77d):this.add.rectangle(0,0,3,10,0xe8fff0);
+    drop.add([glow,box,mark]);
+    if(type==='med')drop.add(this.add.rectangle(0,0,10,3,0xe8fff0));
+    this.physics.add.existing(drop);
+    drop.body.setCircle(12,-12,-12);
+    drop.body.setAllowGravity(false);
+    drop.setData({type,amount});
+    this.drops.add(drop);
+    this.tweens.add({targets:drop,y:y-5,duration:650,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+    this.time.delayedCall(18000,()=>{if(drop.active)drop.destroy();});
+  }
+  collectDrop(player,drop){
+    if(!drop.active)return;
+    const {type,amount}=drop.data.values;
+    drop.destroy();
+    if(type==='ammo'){
+      gameState.reserve=Math.min(180,gameState.reserve+amount);
+      this.toast('AMMO +' + amount);
+    }else if(type==='med'){
+      const before=gameState.hp;
+      gameState.hp=Math.min(100,gameState.hp+amount);
+      this.toast('HEALTH +' + (gameState.hp-before));
+    }else{
+      gameState.scrap=(gameState.scrap||0)+amount;
+      this.toast('SCRAP +' + amount);
+    }
+    this.updateHud();
   }
   bite(player,z){
     const now=this.time.now;if(now-z.getData('attackAt')<850)return;z.setData('attackAt',now);gameState.hp=Math.max(0,gameState.hp-7);this.cameras.main.shake(100,.003);this.updateHud();if(gameState.hp<=0)this.gameOver();
