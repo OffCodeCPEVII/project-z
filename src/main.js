@@ -1,0 +1,148 @@
+import Phaser from 'phaser';
+import './style.css';
+
+const app = document.querySelector('#app');
+app.innerHTML = `
+  <div id="game"></div>
+  <div class="hud">
+    <div class="topbar">
+      <div class="brand">PROJECT Z<small>THE DEAD DISTRICT</small></div>
+      <div class="stats">
+        <div class="panel stat">HEALTH<b id="hp">100 / 100</b></div>
+        <div class="panel stat">AMMO<b id="ammo">12 / 60</b></div>
+        <div class="panel stat">KILLS<b id="kills">0</b></div>
+        <div class="panel stat">LEVEL<b id="level">01</b></div>
+      </div>
+    </div>
+    <div class="bottom">
+      <div class="panel mission"><b>MISSION 01 · SURVIVE</b><span id="mission">Eliminate infected: 0 / 10</span><br><span id="xp">XP 0 / 100</span></div>
+      <div class="controls">
+        <button class="action secondary" id="reload">RELOAD</button>
+        <button class="action" id="fire">FIRE</button>
+      </div>
+    </div>
+  </div>
+  <div class="joy" id="joy"></div><div class="toast" id="toast"></div>
+  <div class="overlay" id="intro"><div class="modal"><h1>PROJECT Z</h1><p>THE DEAD DISTRICT<br>Scavenge. Survive. Keep moving.<br><br>Desktop: WASD to move · Mouse to aim and fire · R to reload<br>Mobile: left joystick to move · FIRE to shoot</p><button class="start" id="start">ENTER THE DISTRICT</button></div></div>
+  <div class="overlay" id="dead" style="display:none"><div class="modal"><h1>YOU DIED</h1><p id="final">The district has claimed another survivor.</p><button class="start" id="retry">TRY AGAIN</button></div></div>
+`;
+
+const ui = Object.fromEntries(['hp','ammo','kills','level','mission','xp','toast','intro','dead','final'].map(id=>[id,document.getElementById(id)]));
+const gameState={started:false,hp:100,ammo:12,reserve:60,kills:0,xp:0,level:1,reloading:false,fireHeld:false,move:{x:0,y:0},lastShot:0};
+const WORLD={w:2400,h:1800};
+const rand=(a,b)=>Phaser.Math.Between(a,b);
+
+class District extends Phaser.Scene{
+  constructor(){super('district');}
+  create(){
+    this.physics.world.setBounds(0,0,WORLD.w,WORLD.h);
+    this.cameras.main.setBounds(0,0,WORLD.w,WORLD.h);
+    this.cameras.main.setZoom(Math.min(this.scale.width/850,this.scale.height/600,1.15));
+    this.drawWorld();
+    this.player=this.add.container(WORLD.w/2,WORLD.h/2);
+    const shadow=this.add.ellipse(0,12,27,12,0x000000,.35);
+    const body=this.add.rectangle(0,0,18,24,0x547b76).setStrokeStyle(2,0x17252b);
+    const head=this.add.circle(0,-14,8,0xd2a47c).setStrokeStyle(2,0x382d28);
+    const pack=this.add.rectangle(-10,1,7,15,0x35463e).setStrokeStyle(1,0x17231e);
+    const gun=this.add.rectangle(12,-3,18,4,0x252a2c).setOrigin(0,0.5);
+    this.player.add([shadow,pack,body,head,gun]);this.player.gun=gun;
+    this.physics.add.existing(this.player);this.player.body.setCircle(10, -10,-10);this.player.body.setCollideWorldBounds(true);
+    this.zombies=this.physics.add.group();this.bullets=this.physics.add.group();
+    this.obstacles=this.physics.add.staticGroup();
+    this.buildBuildings();
+    this.physics.add.collider(this.player,this.obstacles);
+    this.physics.add.collider(this.zombies,this.obstacles);
+    this.physics.add.overlap(this.bullets,this.zombies,this.hitZombie,null,this);
+    this.physics.add.overlap(this.player,this.zombies,this.bite,null,this);
+    this.cameras.main.startFollow(this.player,true,.08,.08);
+    this.keys=this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,R,SPACE');
+    this.input.on('pointerdown',p=>{if(p.leftButtonDown())this.shootAt(p);});
+    this.input.on('pointermove',p=>{if(p.isDown && p.leftButtonDown())this.shootAt(p);});
+    this.spawnTimer=this.time.addEvent({delay:1700,loop:true,callback:()=>{if(gameState.started&&gameState.hp>0)this.spawnZombie();}});
+    for(let i=0;i<7;i++)this.spawnZombie();
+    this.events.on('shutdown',()=>{this.spawnTimer?.remove();});
+  }
+  drawWorld(){
+    const g=this.add.graphics();g.fillStyle(0x303b36);g.fillRect(0,0,WORLD.w,WORLD.h);
+    for(let y=0;y<WORLD.h;y+=64)for(let x=0;x<WORLD.w;x+=64){
+      g.fillStyle(((x/64+y/64)%2)?0x344039:0x39443c,1);g.fillRect(x+1,y+1,62,62);
+      g.lineStyle(1,0x485148,.22);g.strokeRect(x+1,y+1,62,62);
+    }
+    g.fillStyle(0x252d31);g.fillRect(0,820,WORLD.w,180);g.fillRect(1100,0,180,WORLD.h);
+    g.lineStyle(3,0x958d68,.3);g.lineBetween(0,910,WORLD.w,910);g.lineBetween(1190,0,1190,WORLD.h);
+    for(let i=0;i<180;i++){let x=rand(20,WORLD.w-20),y=rand(20,WORLD.h-20);if((y>800&&y<1000)||(x>1090&&x<1290))continue;g.fillStyle([0x202923,0x252e29,0x465044][rand(0,2)],.8);g.fillCircle(x,y,rand(2,5));}
+  }
+  buildBuildings(){
+    const spots=[[230,240,250,190],[700,250,270,220],[1640,240,310,210],[2040,520,250,250],[300,1370,330,210],[760,1450,270,180],[1630,1380,350,230],[2050,1250,220,300],[1450,650,180,110],[650,650,170,100]];
+    for(const [x,y,w,h] of spots){
+      const b=this.add.container(x,y);
+      const shade=this.add.rectangle(10,12,w+10,h+10,0x000000,.35);
+      const base=this.add.rectangle(0,0,w,h,0x51534b).setStrokeStyle(5,0x222a2a);
+      const roof=this.add.rectangle(0,-h*.12,w-22,h*.65,0x62665a).setStrokeStyle(2,0x858574);
+      const door=this.add.rectangle(0,h*.26,34,54,0x272b29).setStrokeStyle(2,0x171b1a);
+      const win=this.add.rectangle(-w*.3,-h*.1,40,32,0x27383b).setStrokeStyle(3,0x303432);
+      b.add([shade,base,roof,door,win]);
+      const collider=this.add.rectangle(x,y,w-18,h-18,0xffffff,0);this.physics.add.existing(collider,true);this.obstacles.add(collider);
+    }
+  }
+  spawnZombie(){
+    if(this.zombies.countActive(true)>22)return;
+    const a=rand(0,360)*Math.PI/180,d=rand(420,680);
+    const x=Phaser.Math.Clamp(this.player.x+Math.cos(a)*d,35,WORLD.w-35),y=Phaser.Math.Clamp(this.player.y+Math.sin(a)*d,35,WORLD.h-35);
+    const z=this.add.container(x,y);
+    z.add([this.add.ellipse(0,11,25,10,0x000000,.35),this.add.rectangle(0,0,18,23,0x65734d).setStrokeStyle(2,0x293126),this.add.circle(0,-13,8,0x82906a).setStrokeStyle(2,0x293126),this.add.rectangle(-10,3,7,17,0x596847)]);
+    this.physics.add.existing(z);z.body.setCircle(10,-10,-10);z.body.setCollideWorldBounds(true);
+    z.setData({hp:3,attackAt:0,speed:rand(35,55)});this.zombies.add(z);
+  }
+  shootAt(pointer){
+    if(!gameState.started||gameState.hp<=0||gameState.reloading||gameState.ammo<=0)return;
+    const now=this.time.now;if(now-gameState.lastShot<230)return;gameState.lastShot=now;gameState.ammo--;
+    const target=this.cameras.main.getWorldPoint(pointer.x,pointer.y);
+    this.fireBullet(target.x,target.y);this.updateHud();
+  }
+  fireBullet(tx,ty){
+    const a=Phaser.Math.Angle.Between(this.player.x,this.player.y,tx,ty),sx=this.player.x+Math.cos(a)*18,sy=this.player.y+Math.sin(a)*18;
+    const bullet=this.add.circle(sx,sy,3,0xffd27a);this.physics.add.existing(bullet);bullet.body.setCircle(3);this.bullets.add(bullet);
+    this.physics.velocityFromRotation(a,650,bullet.body.velocity);bullet.setData('damage',1);
+    this.time.delayedCall(900,()=>{if(bullet.active)bullet.destroy();});
+    this.player.gun.rotation=a;
+    const flash=this.add.circle(sx,sy,7,0xffd27a,.75);this.tweens.add({targets:flash,alpha:0,scale:2,duration:100,onComplete:()=>flash.destroy()});
+  }
+  hitZombie(b,z){
+    if(!b.active||!z.active)return;b.destroy();const hp=z.getData('hp')-1;z.setData('hp',hp);
+    z.setAlpha(.55);this.time.delayedCall(70,()=>{if(z.active)z.setAlpha(1);});
+    if(hp<=0){const x=z.x,y=z.y;z.destroy();gameState.kills++;gameState.xp+=20;this.add.circle(x,y,10,0x7f3028,.7);if(gameState.xp>=100){gameState.xp-=100;gameState.level++;this.toast('LEVEL UP');}this.updateHud();}
+  }
+  bite(player,z){
+    const now=this.time.now;if(now-z.getData('attackAt')<850)return;z.setData('attackAt',now);gameState.hp=Math.max(0,gameState.hp-7);this.cameras.main.shake(100,.003);this.updateHud();if(gameState.hp<=0)this.gameOver();
+  }
+  toast(t){ui.toast.textContent=t;ui.toast.style.opacity=1;this.time.delayedCall(1000,()=>ui.toast.style.opacity=0);}
+  updateHud(){ui.hp.textContent=gameState.hp+' / 100';ui.ammo.textContent=gameState.ammo+' / '+gameState.reserve;ui.kills.textContent=gameState.kills;ui.level.textContent=String(gameState.level).padStart(2,'0');ui.mission.textContent='Eliminate infected: '+gameState.kills+' / 10';ui.xp.textContent='XP '+gameState.xp+' / 100';}
+  reload(){if(gameState.reloading||gameState.ammo===12||gameState.reserve<=0)return;gameState.reloading=true;this.toast('RELOADING');this.time.delayedCall(1050,()=>{const n=Math.min(12-gameState.ammo,gameState.reserve);gameState.ammo+=n;gameState.reserve-=n;gameState.reloading=false;this.updateHud();});}
+  gameOver(){gameState.started=false;ui.final.textContent='Infected eliminated: '+gameState.kills+' · Level '+gameState.level;ui.dead.style.display='grid';}
+  update(){
+    if(!gameState.started||gameState.hp<=0)return;
+    const k=this.keys;let x=(k.D.isDown||k.RIGHT.isDown?1:0)-(k.A.isDown||k.LEFT.isDown?1:0)+gameState.move.x;let y=(k.S.isDown||k.DOWN.isDown?1:0)-(k.W.isDown||k.UP.isDown?1:0)+gameState.move.y;
+    const v=new Phaser.Math.Vector2(x,y).limit(1);this.player.body.setVelocity(v.x*190,v.y*190);
+    for(const z of this.zombies.getChildren()){if(!z.active)continue;const a=Phaser.Math.Angle.Between(z.x,z.y,this.player.x,this.player.y);z.body.setVelocity(Math.cos(a)*z.getData('speed'),Math.sin(a)*z.getData('speed'));z.rotation=Math.sin(this.time.now/180+z.x)*.04;}
+    if(k.R.isDown)this.reload();
+    if(gameState.fireHeld){const p=this.input.activePointer;this.shootAt(p);}
+  }
+}
+
+const config={type:Phaser.AUTO,parent:'game',backgroundColor:'#303b36',scale:{mode:Phaser.Scale.RESIZE,width:'100%',height:'100%'},physics:{default:'arcade',arcade:{debug:false}},render:{antialias:false,pixelArt:true,roundPixels:true},scene:[District]};
+const game=new Phaser.Game(config);
+let scene;
+game.events.on('ready',()=>{});
+game.scene.start('district');
+game.events.on('step',()=>{scene=game.scene.getScene('district');});
+document.getElementById('start').addEventListener('click',()=>{gameState.started=true;ui.intro.style.display='none';scene?.updateHud();});
+document.getElementById('retry').addEventListener('click',()=>{Object.assign(gameState,{started:true,hp:100,ammo:12,reserve:60,kills:0,xp:0,level:1,reloading:false,move:{x:0,y:0},lastShot:0});ui.dead.style.display='none';game.scene.restart('district');setTimeout(()=>{scene=game.scene.getScene('district');scene.updateHud();},100);});
+document.getElementById('reload').addEventListener('pointerdown',e=>{e.preventDefault();scene?.reload();});
+const fire=document.getElementById('fire');fire.addEventListener('pointerdown',e=>{e.preventDefault();gameState.fireHeld=true;});['pointerup','pointerleave','pointercancel'].forEach(ev=>fire.addEventListener(ev,()=>gameState.fireHeld=false));
+const joy=document.getElementById('joy');let joyId=null;
+joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);moveJoy(e);});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)moveJoy(e);});
+function moveJoy(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.max(1,Math.hypot(dx,dy)),d=Math.min(1,len/42);gameState.move={x:dx/len*d,y:dy/len*d};}
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>joy.addEventListener(ev,()=>{joyId=null;gameState.move={x:0,y:0};}));
+window.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='r')scene?.reload();});
