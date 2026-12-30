@@ -173,7 +173,7 @@ game.scene.start('district');
 game.events.on('step',()=>{scene=game.scene.getScene('district');});
 document.getElementById('start').addEventListener('click',()=>{gameState.started=true;ui.intro.style.display='none';scene?.updateHud();});
 document.getElementById('retry').addEventListener('click',()=>{Object.assign(gameState,{started:true,hp:100,ammo:12,reserve:60,kills:0,xp:0,level:1,reloading:false,move:{x:0,y:0},lastShot:0});ui.dead.style.display='none';game.scene.restart('district');setTimeout(()=>{scene=game.scene.getScene('district');scene.updateHud();},100);});
-document.getElementById('reload').addEventListener('pointerdown',e=>{e.preventDefault();scene?.reload();});
+document.getElementById('reload').addEventListener('pointerdown',e=>{if(layoutMode){e.preventDefault();return;}e.preventDefault();scene?.reload();});
 const fire=document.getElementById('fire');
 let firePointerId=null;
 // FIRE behaves like a virtual aiming stick: drag direction is measured
@@ -190,6 +190,7 @@ function updateFireAim(clientX,clientY){
   scene.aimAtWorld(gameState.aim.x,gameState.aim.y);
 }
 fire.addEventListener('pointerdown',e=>{
+  if(layoutMode){e.preventDefault();return;}
   e.preventDefault();
   if(firePointerId!==null)return;
   firePointerId=e.pointerId;
@@ -219,7 +220,7 @@ window.addEventListener('pointerup',stopFiring);
 window.addEventListener('pointercancel',stopFiring);
 fire.addEventListener('lostpointercapture',stopFiring);
 const joy=document.getElementById('joy');let joyId=null;
-joy.addEventListener('pointerdown',e=>{e.preventDefault();joyId=e.pointerId;joy.setPointerCapture(joyId);moveJoy(e);});
+joy.addEventListener('pointerdown',e=>{if(layoutMode){e.preventDefault();return;}e.preventDefault();joyId=e.pointerId;joy.setPointerCapture(joyId);moveJoy(e);});
 joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId){e.preventDefault();moveJoy(e);}});
 joy.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 function moveJoy(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.max(1,Math.hypot(dx,dy)),d=Math.min(1,len/42);gameState.move={x:dx/len*d,y:dy/len*d};}
