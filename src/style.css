@@ -204,3 +204,45 @@ body.layout-edit #reload{background:#354b5c}
   .layout-toggle{position:absolute!important;right:10px!important;top:10px!important}
   .inventory-overlay{position:absolute!important;inset:0!important}
 }
+
+/* PROJECT Z landscape handheld HUD redesign */
+@media(pointer:coarse) and (orientation:portrait){
+  .hud{display:block!important;position:absolute!important;inset:0!important;padding:0!important;pointer-events:none!important}
+  .topbar{position:absolute!important;left:14px!important;right:14px!important;top:12px!important;width:auto!important;display:flex!important;flex-direction:row!important;justify-content:space-between!important;align-items:flex-start!important;gap:12px!important}
+  .brand{flex:0 0 auto!important;font-size:25px!important;line-height:.9!important;letter-spacing:2px!important}
+  .brand small{font-size:8px!important;letter-spacing:2.5px!important;margin-top:5px!important}
+  .stats{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;justify-content:flex-end!important;align-items:stretch!important;gap:6px!important}
+  .stats .stat{min-width:54px!important;padding:6px 8px!important;border-radius:8px!important;font-size:8px!important;letter-spacing:.8px!important;background:#101a22ef!important;border-color:#52616b!important}
+  .stats .stat b{font-size:15px!important;margin-top:3px!important}
+  .stats .health-stat{min-width:78px!important}.stats .weapon-stat{min-width:74px!important}
+  .hp-track{height:4px!important;margin-top:5px!important}
+  .bottom{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;pointer-events:none!important}
+  .mission{position:absolute!important;left:14px!important;top:72px!important;right:auto!important;bottom:auto!important;transform:none!important;width:190px!important;max-width:190px!important;padding:8px 11px!important;border-radius:8px!important;font-size:9px!important;line-height:1.45!important;background:#101a22dc!important;border-color:#596a75!important}
+  .mission b{font-size:9px!important;letter-spacing:1.3px!important;margin-bottom:3px!important}
+  .controls{position:absolute!important;left:auto!important;right:16px!important;top:auto!important;bottom:14px!important;display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:flex-end!important;justify-content:flex-end!important;gap:9px!important;margin:0!important;padding:0!important;pointer-events:auto!important}
+  .controls .action{display:grid!important;place-items:center!important;flex:0 0 auto!important;border-radius:50%!important;font:800 9px Inter,sans-serif!important;box-shadow:0 5px 16px #0009!important}
+  #inventoryBtn{width:46px!important;height:46px!important;border-radius:12px!important}
+  #switchWeapon,#reload{width:52px!important;height:52px!important}
+  #fire{width:72px!important;height:72px!important;font-size:11px!important}
+  .joy{display:block!important;position:absolute!important;left:16px!important;right:auto!important;top:auto!important;bottom:16px!important;width:112px!important;height:112px!important;border-radius:50%!important;background:radial-gradient(circle,#34434caa 0%,#1b2936bb 68%,#101820cc 100%)!important;border:1.5px solid #9aabb8aa!important;box-shadow:0 5px 22px #0007,inset 0 0 18px #9fb2c022!important;pointer-events:auto!important;touch-action:none!important}
+  .joy:after{width:44px!important;height:44px!important;left:32px!important;top:32px!important;background:radial-gradient(circle at 35% 30%,#d4e0e7cc,#80929eaa)!important;border:1px solid #d6e2e866!important;box-shadow:0 3px 10px #0007!important}
+  .layout-toggle{position:absolute!important;right:14px!important;top:78px!important;padding:6px 9px!important;font-size:8px!important;opacity:.78!important}
+  .layout-hint{font-size:9px!important;white-space:normal!important;width:190px!important}
+  .toast{top:42%!important;font-size:19px!important}
+  .inventory-overlay{position:absolute!important;inset:0!important}
+}
+@media(pointer:coarse) and (orientation:portrait) and (max-height:700px){
+  .topbar{top:8px!important;left:10px!important;right:10px!important}
+  .brand{font-size:21px!important}
+  .stats{gap:4px!important}
+  .stats .stat{min-width:48px!important;padding:5px 6px!important}
+  .stats .stat b{font-size:13px!important}
+  .stats .health-stat{min-width:68px!important}.stats .weapon-stat{min-width:65px!important}
+  .mission{top:62px!important;left:10px!important;width:165px!important;padding:6px 8px!important}
+  .joy{width:96px!important;height:96px!important;left:12px!important;bottom:12px!important}
+  .joy:after{width:38px!important;height:38px!important;left:28px!important;top:28px!important}
+  .controls{right:12px!important;bottom:12px!important;gap:6px!important}
+  #inventoryBtn{width:40px!important;height:40px!important}
+  #switchWeapon,#reload{width:46px!important;height:46px!important}
+  #fire{width:64px!important;height:64px!important}
+}
