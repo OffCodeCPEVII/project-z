@@ -97,16 +97,22 @@ class District extends Phaser.Scene{
   aimAt(pointer){
     if(!this.player?.active)return;
     const target=this.cameras.main.getWorldPoint(pointer.x,pointer.y);
-    this.player.gun.rotation=Phaser.Math.Angle.Between(this.player.x,this.player.y,target.x,target.y);
+    this.aimAtWorld(target.x,target.y);
+  }
+  aimAtWorld(tx,ty){
+    if(!this.player?.active)return;
+    this.player.gun.rotation=Phaser.Math.Angle.Between(this.player.x,this.player.y,tx,ty);
+  }
+  shootWorld(tx,ty){
+    if(!gameState.started||gameState.hp<=0||gameState.reloading||gameState.ammo<=0)return;
+    this.aimAtWorld(tx,ty);
+    const now=this.time.now;if(now-gameState.lastShot<230)return;gameState.lastShot=now;gameState.ammo--;
+    this.fireBullet(tx,ty);this.updateHud();
+    if(gameState.ammo===0&&gameState.reserve>0)this.reload();
   }
   shootAt(pointer){
-    if(!gameState.started||gameState.hp<=0||gameState.reloading||gameState.ammo<=0)return;
     const target=this.cameras.main.getWorldPoint(pointer.x,pointer.y);
-    this.aimAt(pointer);
-    const now=this.time.now;if(now-gameState.lastShot<230)return;gameState.lastShot=now;gameState.ammo--;
-    this.fireBullet(target.x,target.y);this.updateHud();
-    // Automatically reload as soon as the magazine becomes empty.
-    if(gameState.ammo===0&&gameState.reserve>0)this.reload();
+    this.shootWorld(target.x,target.y);
   }
   fireBullet(tx,ty){
     const a=Phaser.Math.Angle.Between(this.player.x,this.player.y,tx,ty),sx=this.player.x+Math.cos(a)*18,sy=this.player.y+Math.sin(a)*18;
@@ -150,9 +156,9 @@ class District extends Phaser.Scene{
     if(gameState.ammo<=0&&gameState.reserve>0&&!gameState.reloading)this.reload();
     if(k.R.isDown)this.reload();
     if(gameState.fireHeld){
-      // Track the held pointer every frame; firing cadence must not limit aiming speed.
-      this.aimAt(gameState.aim);
-      if(gameState.ammo>0&&!gameState.reloading)this.shootAt(gameState.aim);
+      // The FIRE drag stores a world-space target based on the drag vector.
+      this.aimAtWorld(gameState.aim.x,gameState.aim.y);
+      if(gameState.ammo>0&&!gameState.reloading)this.shootWorld(gameState.aim.x,gameState.aim.y);
     }
   }
 }
@@ -168,26 +174,32 @@ document.getElementById('retry').addEventListener('click',()=>{Object.assign(gam
 document.getElementById('reload').addEventListener('pointerdown',e=>{e.preventDefault();scene?.reload();});
 const fire=document.getElementById('fire');
 let firePointerId=null;
-// Treat FIRE as a directional pad: the drag vector from its center sets aim.
+// FIRE behaves like a virtual aiming stick: drag direction is measured
+// from the exact point where the finger first touched the FIRE button.
+let fireDragOrigin=null;
 function updateFireAim(clientX,clientY){
-  const r=fire.getBoundingClientRect();
-  const dx=clientX-(r.left+r.width/2),dy=clientY-(r.top+r.height/2);
-  const cam=scene?.cameras?.main,player=scene?.player;
-  if(!cam||!player)return;
-  const playerScreenX=(player.x-cam.scrollX)*cam.zoom+cam.x;
-  const playerScreenY=(player.y-cam.scrollY)*cam.zoom+cam.y;
-  const len=Math.max(1,Math.hypot(dx,dy));
-  const reach=260;
-  gameState.aim={x:playerScreenX+(dx/len)*reach,y:playerScreenY+(dy/len)*reach};
-  scene.aimAt(gameState.aim);
+  const player=scene?.player;
+  if(!player||!fireDragOrigin)return;
+  const dx=clientX-fireDragOrigin.x,dy=clientY-fireDragOrigin.y;
+  const len=Math.hypot(dx,dy);
+  if(len<3)return;
+  const reach=500;
+  gameState.aim={x:player.x+(dx/len)*reach,y:player.y+(dy/len)*reach};
+  scene.aimAtWorld(gameState.aim.x,gameState.aim.y);
 }
 fire.addEventListener('pointerdown',e=>{
   e.preventDefault();
   if(firePointerId!==null)return;
   firePointerId=e.pointerId;
+  fireDragOrigin={x:e.clientX,y:e.clientY};
   try{fire.setPointerCapture(firePointerId);}catch(_){}
   gameState.fireHeld=true;
-  updateFireAim(e.clientX,e.clientY);
+  // Keep the current facing direction until the finger is dragged.
+  const p=scene?.player;
+  if(p){
+    const a=p.gun.rotation;
+    gameState.aim={x:p.x+Math.cos(a)*500,y:p.y+Math.sin(a)*500};
+  }
 });
 window.addEventListener('pointermove',e=>{
   if(e.pointerId!==firePointerId)return;
@@ -198,6 +210,7 @@ function stopFiring(e){
   if(firePointerId===null)return;
   if(e.pointerId!==undefined&&e.pointerId!==firePointerId)return;
   firePointerId=null;
+  fireDragOrigin=null;
   gameState.fireHeld=false;
 }
 window.addEventListener('pointerup',stopFiring);
