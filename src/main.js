@@ -28,7 +28,7 @@ app.innerHTML = `
 `;
 
 const ui = Object.fromEntries(['hp','ammo','kills','level','mission','xp','toast','intro','dead','final'].map(id=>[id,document.getElementById(id)]));
-const gameState={started:false,hp:100,ammo:12,reserve:60,kills:0,xp:0,level:1,reloading:false,fireHeld:false,move:{x:0,y:0},lastShot:0};
+const gameState={started:false,hp:100,ammo:12,reserve:60,kills:0,xp:0,level:1,reloading:false,fireHeld:false,move:{x:0,y:0},aim:{x:0,y:0},lastShot:0};
 const WORLD={w:2400,h:1800};
 const rand=(a,b)=>Phaser.Math.Between(a,b);
 
@@ -126,7 +126,7 @@ class District extends Phaser.Scene{
     const v=new Phaser.Math.Vector2(x,y).limit(1);this.player.body.setVelocity(v.x*190,v.y*190);
     for(const z of this.zombies.getChildren()){if(!z.active)continue;const a=Phaser.Math.Angle.Between(z.x,z.y,this.player.x,this.player.y);z.body.setVelocity(Math.cos(a)*z.getData('speed'),Math.sin(a)*z.getData('speed'));z.rotation=Math.sin(this.time.now/180+z.x)*.04;}
     if(k.R.isDown)this.reload();
-    if(gameState.fireHeld){const p=this.input.activePointer;this.shootAt(p);}
+    if(gameState.fireHeld){this.shootAt(gameState.aim);}
   }
 }
 
@@ -139,7 +139,26 @@ game.events.on('step',()=>{scene=game.scene.getScene('district');});
 document.getElementById('start').addEventListener('click',()=>{gameState.started=true;ui.intro.style.display='none';scene?.updateHud();});
 document.getElementById('retry').addEventListener('click',()=>{Object.assign(gameState,{started:true,hp:100,ammo:12,reserve:60,kills:0,xp:0,level:1,reloading:false,move:{x:0,y:0},lastShot:0});ui.dead.style.display='none';game.scene.restart('district');setTimeout(()=>{scene=game.scene.getScene('district');scene.updateHud();},100);});
 document.getElementById('reload').addEventListener('pointerdown',e=>{e.preventDefault();scene?.reload();});
-const fire=document.getElementById('fire');fire.addEventListener('pointerdown',e=>{e.preventDefault();gameState.fireHeld=true;});['pointerup','pointerleave','pointercancel'].forEach(ev=>fire.addEventListener(ev,()=>gameState.fireHeld=false));
+const fire=document.getElementById('fire');
+let firePointerId=null;
+fire.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  firePointerId=e.pointerId;
+  fire.setPointerCapture(firePointerId);
+  gameState.fireHeld=true;
+  gameState.aim={x:e.clientX,y:e.clientY};
+});
+fire.addEventListener('pointermove',e=>{
+  if(e.pointerId!==firePointerId)return;
+  e.preventDefault();
+  gameState.aim={x:e.clientX,y:e.clientY};
+});
+function stopFiring(e){
+  if(firePointerId!==null && e.pointerId!==undefined && e.pointerId!==firePointerId)return;
+  firePointerId=null;
+  gameState.fireHeld=false;
+}
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>fire.addEventListener(ev,stopFiring));
 const joy=document.getElementById('joy');let joyId=null;
 joy.addEventListener('pointerdown',e=>{e.preventDefault();joyId=e.pointerId;joy.setPointerCapture(joyId);moveJoy(e);});
 joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId){e.preventDefault();moveJoy(e);}});
