@@ -30,7 +30,7 @@ app.innerHTML = `
 `;
 
 const ui = Object.fromEntries(['hp','ammo','kills','level','mission','xp','toast','intro','dead','final'].map(id=>[id,document.getElementById(id)]));
-const gameState={started:false,hp:100,ammo:12,reserve:60,kills:0,xp:0,level:1,reloading:false,fireHeld:false,move:{x:0,y:0},aim:{x:0,y:0},lastShot:0};
+const WEAPONS={sidearm:{name:'SIDEARM',mag:12,rate:230,damage:1},shotgun:{name:'SHOTGUN',mag:6,rate:620,damage:3},rifle:{name:'RIFLE',mag:24,rate:105,damage:1}};\nconst gameState={started:false,hp:100,ammo:12,reserve:60,kills:0,xp:0,level:1,reloading:false,fireHeld:false,move:{x:0,y:0},aim:{x:0,y:0},lastShot:0,currentWeapon:'sidearm',unlockedWeapons:['sidearm'],ammoByWeapon:{sidearm:12,shotgun:6,rifle:24},scrap:0};
 const WORLD={w:2400,h:1800};
 const rand=(a,b)=>Phaser.Math.Between(a,b);
 
@@ -109,7 +109,7 @@ class District extends Phaser.Scene{
   shootWorld(tx,ty){
     if(!gameState.started||gameState.hp<=0||gameState.reloading||gameState.ammo<=0)return;
     this.aimAtWorld(tx,ty);
-    const now=this.time.now;if(now-gameState.lastShot<230)return;gameState.lastShot=now;gameState.ammo--;
+    const now=this.time.now;if(now-gameState.lastShot<WEAPONS[gameState.currentWeapon].rate)return;gameState.lastShot=now;gameState.ammo--;gameState.ammoByWeapon[gameState.currentWeapon]=gameState.ammo;
     this.fireBullet(tx,ty);this.updateHud();
     if(gameState.ammo===0&&gameState.reserve>0)this.reload();
   }
@@ -120,13 +120,13 @@ class District extends Phaser.Scene{
   fireBullet(tx,ty){
     const a=Phaser.Math.Angle.Between(this.player.x,this.player.y,tx,ty),sx=this.player.x+Math.cos(a)*18,sy=this.player.y+Math.sin(a)*18;
     const bullet=this.add.circle(sx,sy,3,0xffd27a);this.physics.add.existing(bullet);bullet.body.setCircle(3);this.bullets.add(bullet);
-    this.physics.velocityFromRotation(a,650,bullet.body.velocity);bullet.setData('damage',1);
+    this.physics.velocityFromRotation(a,650,bullet.body.velocity);bullet.setData('damage',WEAPONS[gameState.currentWeapon].damage);
     this.time.delayedCall(900,()=>{if(bullet.active)bullet.destroy();});
     this.player.gun.rotation=a;
     const flash=this.add.circle(sx,sy,7,0xffd27a,.75);this.tweens.add({targets:flash,alpha:0,scale:2,duration:100,onComplete:()=>flash.destroy()});
   }
   hitZombie(b,z){
-    if(!b.active||!z.active)return;b.destroy();const hp=z.getData('hp')-1;z.setData('hp',hp);
+    if(!b.active||!z.active)return;b.destroy();const hp=z.getData('hp')-b.getData('damage');z.setData('hp',hp);
     z.setAlpha(.55);this.time.delayedCall(70,()=>{if(z.active)z.setAlpha(1);});
     if(hp<=0){const x=z.x,y=z.y;z.destroy();gameState.kills++;gameState.xp+=20;this.add.circle(x,y,10,0x7f3028,.7);this.spawnDrop(x,y);if(gameState.xp>=100){gameState.xp-=100;gameState.level++;this.toast('LEVEL UP');}this.updateHud();}
   }
@@ -137,11 +137,11 @@ class District extends Phaser.Scene{
     else if(roll<=63){type='med';amount=rand(18,30);}
     else if(roll<=78){type='scrap';amount=rand(1,3);}
     else return;
-    const color=type==='ammo'?0xe8b84f:type==='med'?0x65c987:0x8eabb8;
+    const color=type==='ammo'?0xe8b84f:type==='med'?0x65c987:type==='weapon'?0xd18cff:0x8eabb8;
     const drop=this.add.container(x,y);
     const glow=this.add.circle(0,0,13,color,.22);
-    const box=this.add.rectangle(0,0,17,14,type==='ammo'?0x9c7131:type==='med'?0x3b8d62:0x526b79).setStrokeStyle(2,0x172127);
-    const mark=type==='ammo'?this.add.rectangle(0,0,8,3,0xf8d77d):this.add.rectangle(0,0,3,10,0xe8fff0);
+    const box=this.add.rectangle(0,0,17,14,type==='ammo'?0x9c7131:type==='med'?0x3b8d62:type==='weapon'?0x654b85:0x526b79).setStrokeStyle(2,0x172127);
+    const mark=type==='ammo'?this.add.rectangle(0,0,8,3,0xf8d77d):type==='weapon'?this.add.rectangle(0,0,10,3,0xe4c4ff):this.add.rectangle(0,0,3,10,0xe8fff0);
     drop.add([glow,box,mark]);
     if(type==='med')drop.add(this.add.rectangle(0,0,10,3,0xe8fff0));
     this.physics.add.existing(drop);
@@ -173,14 +173,14 @@ class District extends Phaser.Scene{
     const now=this.time.now;if(now-z.getData('attackAt')<850)return;z.setData('attackAt',now);gameState.hp=Math.max(0,gameState.hp-7);this.cameras.main.shake(100,.003);this.updateHud();if(gameState.hp<=0)this.gameOver();
   }
   toast(t){ui.toast.textContent=t;ui.toast.style.opacity=1;this.time.delayedCall(1000,()=>ui.toast.style.opacity=0);}
-  updateHud(){ui.hp.textContent=gameState.hp+' / 100';ui.ammo.textContent=gameState.ammo+' / '+gameState.reserve;ui.kills.textContent=gameState.kills;ui.level.textContent=String(gameState.level).padStart(2,'0');ui.mission.textContent='Eliminate infected: '+gameState.kills+' / 10';ui.xp.textContent='XP '+gameState.xp+' / 100';}
+  updateHud(){ui.hp.textContent=gameState.hp+' / 100';ui.hpFill.style.width=gameState.hp+'%';ui.hpFill.style.background=gameState.hp<=30?'#e75e4b':gameState.hp<=60?'#e8b85c':'#65c987';ui.ammo.textContent=gameState.ammo+' / '+gameState.reserve;ui.kills.textContent=gameState.kills;ui.level.textContent=String(gameState.level).padStart(2,'0');ui.weaponName.textContent=WEAPONS[gameState.currentWeapon].name;ui.mission.textContent='Eliminate infected: '+gameState.kills+' / 10';ui.xp.textContent='XP '+gameState.xp+' / 100';}
   reload(){
-    if(gameState.reloading||gameState.ammo===12)return;
+    if(gameState.reloading||gameState.ammo===WEAPONS[gameState.currentWeapon].mag)return;
     if(gameState.reserve<=0){if(gameState.ammo===0)this.toast('OUT OF AMMO');return;}
     gameState.reloading=true;
     this.toast('RELOADING');
     this.time.delayedCall(1050,()=>{
-      const n=Math.min(12-gameState.ammo,gameState.reserve);
+      const n=Math.min(WEAPONS[gameState.currentWeapon].mag-gameState.ammo,gameState.reserve);
       gameState.ammo+=n;
       gameState.reserve-=n;
       gameState.reloading=false;
