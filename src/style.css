@@ -29,3 +29,44 @@ body.layout-edit .joy{pointer-events:auto}
 body.layout-edit #fire{background:#a34d38}
 body.layout-edit #reload{background:#354b5c}
 @media(max-width:600px){.controls{right:20px;bottom:34px;gap:12px}#fire{width:74px;height:74px}.action.secondary{width:56px;height:56px}.joy{left:24px;bottom:34px}.layout-toggle{top:104px;right:12px}}
+
+/* Landscape-first handheld console layout */
+.rotate-screen{display:none}
+@media(pointer:coarse) and (orientation:portrait){
+  .rotate-screen{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(ellipse at center,#24323c 0%,#080d12 75%);padding:24px;text-align:center}
+  .rotate-card{display:flex;flex-direction:column;align-items:center;gap:14px;color:#f4f6f7}
+  .rotate-icon{font-size:66px;line-height:1;transform:rotate(90deg);color:#f4bd68;text-shadow:0 0 25px #f4bd6855}
+  .rotate-card b{font:800 25px 'Barlow Condensed';letter-spacing:2px}
+  .rotate-card span{font-size:12px;color:#aab7bf}
+}
+@media(orientation:landscape) and (pointer:coarse){
+  .hud{padding:10px 16px}
+  .brand{font-size:23px}
+  .brand small{font-size:8px;margin-top:4px}
+  .topbar{align-items:flex-start}
+  .stats{gap:6px}
+  .stat{min-width:62px;padding:6px 9px;font-size:9px}
+  .stat b{font-size:16px}
+  .bottom{position:static}
+  .mission{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);max-width:190px;padding:6px 10px;font-size:9px;opacity:.88}
+  .mission b{font-size:8px;margin-bottom:0}
+  .controls{right:24px;bottom:18px;gap:12px}
+  #fire{width:76px;height:76px;font-size:12px}
+  .action.secondary{width:56px;height:56px;font-size:9px}
+  .joy{left:22px;bottom:16px;width:112px;height:112px}
+  .joy:after{left:34px;top:34px;width:42px;height:42px}
+  .layout-toggle{top:78px;right:16px;padding:7px 10px}
+  .layout-hint{top:50%}
+}
+@media(orientation:landscape) and (max-height:430px) and (pointer:coarse){
+  .hud{padding:7px 12px}
+  .brand{font-size:19px}
+  .stats .stat{min-width:54px;padding:4px 7px}
+  .stats .stat b{font-size:14px}
+  .joy{width:96px;height:96px;left:16px;bottom:10px}
+  .joy:after{left:28px;top:28px;width:38px;height:38px}
+  .controls{right:16px;bottom:10px;gap:9px}
+  #fire{width:66px;height:66px}
+  .action.secondary{width:49px;height:49px}
+  .mission{bottom:6px;font-size:8px}
+}
