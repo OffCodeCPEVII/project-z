@@ -2,8 +2,9 @@
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#090d12"><title>PROJECT Z — LIVE Playtest</title>
 <style>
 :root{color-scheme:dark;--bg:#090d12;--panel:#121a23;--line:#263442;--muted:#91a2b3;--cyan:#5de1e6;--red:#ff5364;--gold:#ffd166}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#1a2a35 0,#090d12 58%);color:#eef6fb;font:14px system-ui,-apple-system,sans-serif}.app{width:min(100%,560px);margin:auto;padding:9px;display:flex;flex-direction:column;gap:8px}.top{display:flex;justify-content:space-between;align-items:center}.brand{font-weight:900;letter-spacing:2px;font-size:17px}.brand small{display:block;font-size:9px;letter-spacing:3px;color:var(--cyan)}.live{border:1px solid #74333c;color:#ff8d98;border-radius:20px;padding:5px 9px;font-size:10px}.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.stat,.panel{background:linear-gradient(145deg,#17222d,#101720);border:1px solid var(--line);border-radius:12px;padding:8px}.stat b{display:block;font-size:15px}.stat span{color:var(--muted);font-size:9px}.arena{position:relative;border:1px solid #334652;border-radius:14px;overflow:hidden;background:#101a1c;aspect-ratio:1.2/1;min-height:190px;max-height:36vh;box-shadow:0 9px 28px #0008}.arena canvas{width:100%;height:100%;display:block}.overlay{position:absolute;inset:8px 9px auto;display:flex;justify-content:flex-end;pointer-events:none;font-size:10px;text-shadow:0 2px 5px #000}.tag{background:#061015cc;border:1px solid #ffffff25;padding:5px 8px;border-radius:8px}.bottomhint{position:absolute;bottom:7px;left:8px;right:8px;text-align:center;font-size:9px;color:#c7d5dc;text-shadow:0 2px 4px #000;pointer-events:none}.panel.giftpanel{padding:10px;border-color:#66512b;box-shadow:0 0 18px #e7ae3020}.sectionhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}.sectionhead strong{font-size:13px}.sectionhead span{font-size:9px;color:var(--muted);text-align:right}.gifts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.gift{position:relative;background:linear-gradient(145deg,#263544,#17212b);border:1px solid #405566;border-radius:11px;color:#fff;padding:9px 5px;min-height:76px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;text-align:left}.gift:active,.support:active{transform:scale(.97);filter:brightness(1.25)}.gift .emoji{font-size:25px;min-width:31px;text-align:center}.gift .details{display:flex;flex-direction:column;gap:3px;min-width:0}.gift b{font-size:11px;line-height:1.2}.gift small{font-size:9px;color:#aebfca;line-height:1.3}.gift.boss{grid-column:span 3;min-height:66px;background:linear-gradient(100deg,#421d28,#251c2b 65%,#342516);border:1px solid #d45a5a;box-shadow:inset 0 0 18px #ed424220}.gift.boss b{color:#ffb1a7;font-size:13px}.gift.boss small{color:#f0c7bd}.bosslabel{margin-left:auto;background:#8e303b;color:#fff;border-radius:20px;padding:4px 8px;font-size:9px;white-space:nowrap}.supportrow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.support{border:1px solid #62532c;background:linear-gradient(140deg,#302916,#1b2026);color:#ffe4a1;border-radius:10px;padding:9px 4px;font-size:10px}.support b{display:block;font-size:11px;margin-bottom:2px}.actions{display:flex;gap:7px}.actions button{flex:1;background:#182733;border:1px solid #334958;color:#d9f6f7;border-radius:9px;padding:9px;font-size:11px}.feed{max-height:65px;overflow:auto;font-size:10px;color:#b8c7d0;line-height:1.6}.feed div{border-bottom:1px solid #ffffff0b;padding:2px 0}.feed em{color:var(--gold);font-style:normal}.note{font-size:9px;color:#8395a3;line-height:1.4;text-align:center;padding:0 5px}.hp{height:5px;background:#47242b;border-radius:5px;overflow:hidden;margin-top:4px}.hp i{display:block;height:100%;background:linear-gradient(90deg,#ff5364,#ffb45b)}@media(min-width:430px){.gifts{grid-template-columns:repeat(3,minmax(0,1fr))}.app{padding:12px}.arena{max-height:39vh}}
-</style></head><body><main class="app">
-<header class="top"><div class="brand">PROJECT Z<small>THE DEAD DISTRICT · BIRD'S-EYE PLAYTEST</small></div><div class="live">● SIMULATION MODE</div></header>
+.livebridge{border-color:#315a62;background:linear-gradient(145deg,#10232a,#101820)}.bridgebar{display:flex;gap:6px;align-items:center}.bridgebar input{min-width:0;flex:1;background:#081117;border:1px solid #38515d;color:#eaf7fa;border-radius:8px;padding:9px;font:11px system-ui}.bridgebar button{background:#17434a;border:1px solid #4b9ba0;color:#e6ffff;border-radius:8px;padding:9px 12px;font-size:11px;font-weight:700}.bridgestatus{display:flex;justify-content:space-between;gap:8px;margin-top:7px;font-size:10px;color:#9eb4bf}.bridgestatus b{color:#ffd166}.bridgestatus .ok{color:#67e2a0}.bridgestatus .bad{color:#ff8790}.bridgehint{font-size:9px;color:#8395a3;line-height:1.4;margin-top:6px}</style></head><body><main class="app">
+<header class="top"><div class="brand">PROJECT Z<small>THE DEAD DISTRICT · BIRD'S-EYE PLAYTEST</small></div><div class="live" id="livePill">● LIVE BRIDGE OFFLINE</div></header>
+<section class="panel livebridge"><div class="sectionhead"><strong>📡 TIKTOK LIVE CONNECTION</strong><span>@offcode_rff</span></div><div class="bridgebar"><input id="bridgeUrl" type="url" inputmode="url" placeholder="วาง URL ของ LIVE Bridge เช่น https://..."><button id="bridgeConnect">CONNECT</button></div><div class="bridgestatus"><span id="bridgeState">ยังไม่ได้เชื่อมต่อ</span><b id="bridgeRoom">OFFLINE</b></div><div class="bridgehint">ใส่ URL ของตัวรับ TikTok LIVE เพื่อให้ของขวัญจริงส่งผลในเกม · ปุ่มของขวัญด้านล่างยังใช้ทดสอบได้</div></section>
 <section class="stats"><div class="stat"><b id="kills">0</b><span>ELIMINATIONS</span></div><div class="stat"><b id="zcount">0</b><span>INFECTED</span></div><div class="stat"><b id="helpers">0</b><span>SUPPORTERS</span></div><div class="stat"><b id="ammo">24/24</b><span>AMMO</span></div><div class="stat"><b id="deaths">0</b><span>DEATHS · LIVE</span></div></section>
 <section class="arena"><canvas id="game" width="540" height="450"></canvas><div class="overlay"><span class="tag">BOSS IN <b id="bossTimer">01:30</b></span><span class="tag">HP <b id="php">100</b>%</span></div><div class="bottomhint">แตะพื้นสนามเพื่อสั่งเดิน · AUTO FIRE ACTIVE</div></section>
 <section class="panel giftpanel"><div class="sectionhead"><strong>🎁 GIFT GUIDE · ของขวัญเปลี่ยนสนามรบ</strong><span>แตะเพื่อจำลองเอฟเฟกต์</span></div><div class="gifts">
@@ -19,9 +20,41 @@
 <button class="support" data-hp="100"><b>☕ Rookie</b>100 HP</button><button class="support" data-hp="300"><b>🎖️ Veteran</b>300 HP</button><button class="support" data-hp="700"><b>👑 Elite</b>700 HP</button>
 </div></section>
 <section class="panel"><div class="sectionhead"><strong>📡 LIVE EVENT FEED</strong><span>เหตุการณ์ล่าสุด</span></div><div class="feed" id="feed"><div>ระบบพร้อม — ทดลองของขวัญและการต่อสู้ได้เลย</div></div></section>
-<div class="actions"><button id="spawn">＋ Spawn Infected</button><button id="reset">↻ Reset Simulation</button></div><div class="note">Prototype สำหรับทดสอบระบบต่อสู้และการจัดวาง UI · ยังไม่เชื่อม TikTok LIVE จริง</div>
+<div class="actions"><button id="spawn">＋ Spawn Infected</button><button id="reset">↻ Reset Simulation</button></div><div class="note">TikTok LIVE ใช้ตัวรับเหตุการณ์แยกต่างหาก · ของขวัญที่ยังไม่ได้กำหนดเอฟเฟกต์จะแสดงใน LIVE EVENT FEED เท่านั้น</div>
 </main>
 <script>
+// TikTok LIVE bridge: browser subscribes to the persistent Node.js receiver via SSE.
+let liveStream=null, liveConnected=false;
+const bridgeInput=document.getElementById('bridgeUrl'), bridgeState=document.getElementById('bridgeState'), bridgeRoom=document.getElementById('bridgeRoom'), livePill=document.getElementById('livePill');
+function setBridgeStatus(label,ok=false,room='OFFLINE'){
+  bridgeState.textContent=label;bridgeState.className=ok?'ok':'bad';bridgeRoom.textContent=room;
+  livePill.textContent=ok?'● TIKTOK LIVE CONNECTED':'● LIVE BRIDGE OFFLINE';
+  livePill.style.borderColor=ok?'#28784f':'#74333c';livePill.style.color=ok?'#7df0b1':'#ff8d98';
+}
+function applyLiveGift(data){
+  const raw=String(data.giftName||'').toLowerCase().replace(/[\\s_-]/g,'');
+  const qty=Math.min(100,Math.max(1,Number(data.count)||1));
+  const effectsByGift={rose:1,fingerheart:2,doughnut:5,donut:5,perfume:8,galaxy:15};
+  const perGift=effectsByGift[raw];
+  if(perGift){const total=Math.min(100,perGift*qty);spawnZombie(total);log('🎁 LIVE · '+data.username+' ส่ง '+data.giftName+' x'+qty+' → Infected +'+total)}
+  else{log('🎁 LIVE · '+data.username+' ส่ง '+data.giftName+' x'+qty+' · ยังไม่ได้กำหนดเอฟเฟกต์')}
+}
+function connectLiveBridge(){
+  const base=bridgeInput.value.trim().replace(/\\/$/,'');
+  if(!base){setBridgeStatus('กรุณาใส่ URL ของ LIVE Bridge');return}
+  try{new URL(base)}catch{setBridgeStatus('URL ไม่ถูกต้อง');return}
+  if(liveStream){liveStream.close();liveStream=null}
+  setBridgeStatus('กำลังตรวจสอบตัวรับ LIVE...');
+  fetch(base+'/health',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(info=>{
+    if(!info.ok)throw new Error('Bridge ยังไม่พร้อม');
+    liveStream=new EventSource(base+'/events');
+    liveStream.addEventListener('status',ev=>{const s=JSON.parse(ev.data);liveConnected=s.state==='connected';setBridgeStatus(liveConnected?'เชื่อมต่อ TikTok LIVE แล้ว':'TikTok: '+s.state,liveConnected,s.roomId?'ROOM '+s.roomId:'@'+(s.username||'offcode_rff'));if(s.lastError)log('⚠️ LIVE Bridge: '+s.lastError)});
+    liveStream.addEventListener('gift',ev=>{try{applyLiveGift(JSON.parse(ev.data))}catch(err){console.error(err)}});
+    liveStream.addEventListener('chat',ev=>{try{const d=JSON.parse(ev.data);log('💬 LIVE · '+d.username+': '+d.comment)}catch(err){}});
+    liveStream.onerror=()=>{liveConnected=false;setBridgeStatus('การเชื่อมต่อขาดหาย · กำลังลองใหม่',false,'RECONNECTING')};
+  }).catch(err=>setBridgeStatus('เชื่อมต่อไม่ได้: '+err.message));
+}
+document.getElementById('bridgeConnect').onclick=connectLiveBridge;
 const c=document.getElementById('game'),ctx=c.getContext('2d'),W=c.width,H=c.height,WORLD_W=2400,WORLD_H=1350;let camera={x:0,y:0},obstacles=[];let zombies=[],helpers=[],bullets=[],effects=[],kills=0,deaths=0,ammo=24,player={x:WORLD_W/2,y:WORLD_H/2,hp:100,angle:0,hit:0,moveTarget:null},patrolTarget=null,tick=0,feed=document.getElementById('feed'),reload=0,respawnTimer=0,invulnerable=0,bossCountdown=90*60,smallWaveTimer=5*60;
 const mapBg=document.createElement('canvas');mapBg.width=WORLD_W*2;mapBg.height=WORLD_H*2;(()=>{const g=mapBg.getContext('2d');g.scale(2,2);const R=(a,b)=>a+Math.random()*(b-a);g.fillStyle='#49423e';g.fillRect(0,0,WORLD_W,WORLD_H);
 // Asphalt mottling and fine aggregate
