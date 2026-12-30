@@ -269,7 +269,7 @@ function moveJoy(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.w
 // Customizable touch HUD: positions are saved locally on this device.
 const layoutToggle=document.getElementById('layoutToggle');
 const layoutHint=document.getElementById('layoutHint');
-const movableControls=[joy,document.getElementById('reload'),fire];
+const movableControls=[joy,document.getElementById('reload'),document.getElementById('switchWeapon'),fire];
 let layoutMode=false,layoutDrag=null;
 const layoutKey='project-z-touch-layout-v1';
 function restoreLayout(){
@@ -328,7 +328,39 @@ movableControls.forEach(el=>{
     if(layoutDrag?.el===el&&layoutDrag.pointerId===e.pointerId)layoutDrag=null;
   }));
 });
-restoreLayout();
+
+function switchWeapon(){
+  if(layoutMode||gameState.unlockedWeapons.length<2){scene?.toast('FIND ANOTHER WEAPON');return;}
+  const list=gameState.unlockedWeapons;
+  const index=list.indexOf(gameState.currentWeapon);
+  gameState.ammoByWeapon[gameState.currentWeapon]=gameState.ammo;
+  gameState.currentWeapon=list[(index+1)%list.length];
+  gameState.ammo=gameState.ammoByWeapon[gameState.currentWeapon]??WEAPONS[gameState.currentWeapon].mag;
+  gameState.reloading=false;
+  scene?.updateHud();
+  scene?.toast(WEAPONS[gameState.currentWeapon].name);
+  renderInventory();
+}
+function renderInventory(){
+  if(!ui.weaponSlots)return;
+  ui.weaponSlots.innerHTML=gameState.unlockedWeapons.map(id=>'<button class="weapon-slot '+(id===gameState.currentWeapon?'selected':'')+'" data-weapon="'+id+'"><b>'+WEAPONS[id].name+'</b><small>'+WEAPONS[id].mag+' ROUND MAG · '+WEAPONS[id].damage+' DMG</small><span>'+(id===gameState.currentWeapon?'EQUIPPED':'TAP TO EQUIP')+'</span></button>').join('');
+  ui.supplySlots.innerHTML='<div class="supply-slot"><b>AMMO RESERVE</b><span>'+gameState.reserve+'</span></div><div class="supply-slot"><b>SCRAP</b><span>'+gameState.scrap+'</span></div><div class="supply-slot"><b>HEALTH</b><span>'+gameState.hp+' / 100</span></div>';
+  ui.inventoryFooter.textContent='Weapon drops unlock new equipment. Duplicate weapons convert to scrap.';
+}
+document.getElementById('switchWeapon').addEventListener('pointerdown',e=>{e.preventDefault();switchWeapon();});
+document.getElementById('inventoryBtn').addEventListener('click',()=>{renderInventory();ui.inventoryOverlay.classList.add('open');});
+document.getElementById('inventoryClose').addEventListener('click',()=>ui.inventoryOverlay.classList.remove('open'));
+ui.weaponSlots.addEventListener('click',e=>{
+  const btn=e.target.closest('[data-weapon]');
+  if(!btn)return;
+  const id=btn.dataset.weapon;
+  gameState.ammoByWeapon[gameState.currentWeapon]=gameState.ammo;
+  gameState.currentWeapon=id;
+  gameState.ammo=gameState.ammoByWeapon[id]??WEAPONS[id].mag;
+  scene?.updateHud();renderInventory();
+});
+window.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='i'){ui.inventoryOverlay.classList.toggle('open');renderInventory();}});
+\nrestoreLayout();
 window.addEventListener('resize',()=>{if(!layoutMode)restoreLayout();});
 function preventTouchScroll(e){e.preventDefault();}
 [fire,document.getElementById('reload'),joy,layoutToggle].forEach(el=>{
