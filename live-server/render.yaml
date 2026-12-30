@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: project-z-live-bridge
+    runtime: node
+    rootDir: live-server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: TIKTOK_USERNAME
+        value: offcode_rff
+      - key: NODE_VERSION
+        value: 20
