@@ -229,7 +229,7 @@ game.events.on('ready',()=>{});
 game.scene.start('district');
 game.events.on('step',()=>{scene=game.scene.getScene('district');});
 document.getElementById('start').addEventListener('click',async()=>{gameState.started=true;ui.intro.style.display='none';scene?.updateHud();try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();if(screen.orientation?.lock)await screen.orientation.lock('landscape');}catch(_){}});
-document.getElementById('retry').addEventListener('click',()=>{Object.assign(gameState,{started:true,hp:100,ammo:12,reserve:60,kills:0,xp:0,level:1,reloading:false,move:{x:0,y:0},lastShot:0});ui.dead.style.display='none';game.scene.restart('district');setTimeout(()=>{scene=game.scene.getScene('district');scene.updateHud();},100);});
+document.getElementById('retry').addEventListener('click',()=>{Object.assign(gameState,{started:true,hp:100,ammo:12,reserve:60,kills:0,xp:0,level:1,reloading:false,move:{x:0,y:0},lastShot:0,currentWeapon:'sidearm',unlockedWeapons:['sidearm'],ammoByWeapon:{sidearm:12,shotgun:6,rifle:24},scrap:0});ui.dead.style.display='none';game.scene.restart('district');setTimeout(()=>{scene=game.scene.getScene('district');scene.updateHud();},100);});
 document.getElementById('reload').addEventListener('pointerdown',e=>{if(layoutMode){e.preventDefault();return;}e.preventDefault();scene?.reload();});
 const fire=document.getElementById('fire');
 let firePointerId=null;
