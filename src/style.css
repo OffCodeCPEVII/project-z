@@ -11,3 +11,21 @@
 .overlay{position:fixed;inset:0;background:#05090ddd;display:grid;place-items:center;padding:24px;z-index:5}.modal{max-width:440px;width:100%;text-align:center;padding:28px;background:#141e27;border:1px solid #64727b;border-radius:16px;box-shadow:0 20px 80px #000}.modal h1{font:800 44px 'Barlow Condensed';margin:0 0 6px}.modal p{color:#aab7bf;line-height:1.6;font-size:13px}.start{pointer-events:auto;border:0;background:#d95e43;color:white;padding:13px 28px;border-radius:8px;font-weight:800;letter-spacing:1px}
 @media(pointer:coarse){.joy{display:block}.mission{max-width:150px}.stats .stat{min-width:55px}.controls{margin-right:3px}}
 @media(max-width:600px){.hud{padding:10px}.panel{padding:8px}.brand{font-size:25px}.stats{gap:5px}.stat b{font-size:15px}.mission{font-size:10px}.joy{width:104px;height:104px}.joy:after{left:31px;top:31px}}
+
+/* Touch-safe HUD and user-adjustable control placement */
+html,body,#app,#game{overscroll-behavior:none;touch-action:none}
+.hud{overscroll-behavior:none}
+.controls{position:fixed;right:24px;bottom:38px;gap:14px;align-items:center}
+.action{touch-action:none!important;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+.action.secondary{width:58px;height:58px}
+#fire{width:78px;height:78px}
+.joy{left:28px;bottom:38px;touch-action:none!important;overscroll-behavior:none}
+.layout-toggle{position:fixed;right:18px;top:112px;z-index:4;pointer-events:auto;border:1px solid #9aa8b1;background:#17232dcc;color:#fff;border-radius:8px;padding:9px 12px;font:700 10px Inter,sans-serif;letter-spacing:1px;touch-action:none}
+.layout-hint{display:none;position:fixed;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 14px;border-radius:8px;background:#111d;color:#fff;font:600 11px Inter,sans-serif;pointer-events:none;text-align:center;white-space:nowrap}
+body.layout-edit .joy,body.layout-edit #fire,body.layout-edit #reload{z-index:8;outline:2px dashed #ffd27a;outline-offset:5px;cursor:grab;touch-action:none!important}
+body.layout-edit .controls{pointer-events:none}
+body.layout-edit #fire,body.layout-edit #reload{pointer-events:auto}
+body.layout-edit .joy{pointer-events:auto}
+body.layout-edit #fire{background:#a34d38}
+body.layout-edit #reload{background:#354b5c}
+@media(max-width:600px){.controls{right:20px;bottom:34px;gap:12px}#fire{width:74px;height:74px}.action.secondary{width:56px;height:56px}.joy{left:24px;bottom:34px}.layout-toggle{top:104px;right:12px}}
