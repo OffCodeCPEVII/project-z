@@ -141,8 +141,9 @@ document.getElementById('retry').addEventListener('click',()=>{Object.assign(gam
 document.getElementById('reload').addEventListener('pointerdown',e=>{e.preventDefault();scene?.reload();});
 const fire=document.getElementById('fire');fire.addEventListener('pointerdown',e=>{e.preventDefault();gameState.fireHeld=true;});['pointerup','pointerleave','pointercancel'].forEach(ev=>fire.addEventListener(ev,()=>gameState.fireHeld=false));
 const joy=document.getElementById('joy');let joyId=null;
-joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);moveJoy(e);});
-joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)moveJoy(e);});
+joy.addEventListener('pointerdown',e=>{e.preventDefault();joyId=e.pointerId;joy.setPointerCapture(joyId);moveJoy(e);});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId){e.preventDefault();moveJoy(e);}});
+joy.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 function moveJoy(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.max(1,Math.hypot(dx,dy)),d=Math.min(1,len/42);gameState.move={x:dx/len*d,y:dy/len*d};}
 ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>joy.addEventListener(ev,()=>{joyId=null;gameState.move={x:0,y:0};}));
 window.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='r')scene?.reload();});
