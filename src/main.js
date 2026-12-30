@@ -20,6 +20,8 @@ app.innerHTML = `
         <button class="action secondary" id="reload">RELOAD</button>
         <button class="action" id="fire">FIRE</button>
       </div>
+      <button class="layout-toggle" id="layoutToggle">ADJUST UI</button>
+      <div class="layout-hint" id="layoutHint">ลากปุ่มไปวางตำแหน่งที่ต้องการ แล้วกด DONE</div>
     </div>
   </div>
   <div class="joy" id="joy"></div><div class="toast" id="toast"></div>
@@ -222,4 +224,75 @@ joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId){e.preventDefault(
 joy.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 function moveJoy(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.max(1,Math.hypot(dx,dy)),d=Math.min(1,len/42);gameState.move={x:dx/len*d,y:dy/len*d};}
 ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>joy.addEventListener(ev,()=>{joyId=null;gameState.move={x:0,y:0};}));
-window.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='r')scene?.reload();});
+
+// Customizable touch HUD: positions are saved locally on this device.
+const layoutToggle=document.getElementById('layoutToggle');
+const layoutHint=document.getElementById('layoutHint');
+const movableControls=[joy,document.getElementById('reload'),fire];
+let layoutMode=false,layoutDrag=null;
+const layoutKey='project-z-touch-layout-v1';
+function restoreLayout(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(layoutKey)||'{}');
+    for(const el of movableControls){
+      const p=saved[el.id||'joy'];
+      if(!p)continue;
+      el.style.left=(p.x*window.innerWidth)+'px';
+      el.style.top=(p.y*window.innerHeight)+'px';
+      el.style.right='auto';el.style.bottom='auto';el.style.transform='none';
+      if(el.id==='reload'||el.id==='fire')el.style.position='fixed';
+    }
+  }catch(_){}
+}
+function saveLayout(){
+  const saved={};
+  for(const el of movableControls){
+    const r=el.getBoundingClientRect();
+    saved[el.id||'joy']={x:Math.max(0,Math.min(1,r.left/window.innerWidth)),y:Math.max(0,Math.min(1,r.top/window.innerHeight))};
+  }
+  try{localStorage.setItem(layoutKey,JSON.stringify(saved));}catch(_){}
+}
+function setLayoutMode(on){
+  layoutMode=on;
+  document.body.classList.toggle('layout-edit',on);
+  layoutToggle.textContent=on?'DONE':'ADJUST UI';
+  layoutHint.style.display=on?'block':'none';
+  if(on){
+    movableControls.forEach(el=>{
+      const r=el.getBoundingClientRect();
+      el.style.left=r.left+'px';el.style.top=r.top+'px';
+      el.style.right='auto';el.style.bottom='auto';el.style.transform='none';
+      el.style.position='fixed';
+    });
+  }else{
+    saveLayout();
+  }
+}
+layoutToggle.addEventListener('click',()=>setLayoutMode(!layoutMode));
+movableControls.forEach(el=>{
+  el.addEventListener('pointerdown',e=>{
+    if(!layoutMode)return;
+    e.preventDefault();e.stopPropagation();
+    layoutDrag={el,pointerId:e.pointerId,dx:e.clientX-el.getBoundingClientRect().left,dy:e.clientY-el.getBoundingClientRect().top};
+    try{el.setPointerCapture(e.pointerId);}catch(_){}
+  });
+  el.addEventListener('pointermove',e=>{
+    if(!layoutMode||!layoutDrag||layoutDrag.el!==el||layoutDrag.pointerId!==e.pointerId)return;
+    e.preventDefault();e.stopPropagation();
+    const x=Math.max(6,Math.min(window.innerWidth-el.offsetWidth-6,e.clientX-layoutDrag.dx));
+    const y=Math.max(6,Math.min(window.innerHeight-el.offsetHeight-6,e.clientY-layoutDrag.dy));
+    el.style.left=x+'px';el.style.top=y+'px';
+  });
+  ['pointerup','pointercancel','lostpointercapture'].forEach(type=>el.addEventListener(type,e=>{
+    if(layoutDrag?.el===el&&layoutDrag.pointerId===e.pointerId)layoutDrag=null;
+  }));
+});
+restoreLayout();
+window.addEventListener('resize',()=>{if(!layoutMode)restoreLayout();});
+function preventTouchScroll(e){e.preventDefault();}
+[fire,document.getElementById('reload'),joy,layoutToggle].forEach(el=>{
+  el.addEventListener('touchmove',preventTouchScroll,{passive:false});
+  el.addEventListener('gesturestart',preventTouchScroll,{passive:false});
+});
+document.addEventListener('gesturestart',preventTouchScroll,{passive:false});
+\nwindow.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='r')scene?.reload();});
