@@ -246,3 +246,19 @@ body.layout-edit #reload{background:#354b5c}
   #switchWeapon,#reload{width:46px!important;height:46px!important}
   #fire{width:64px!important;height:64px!important}
 }
+
+/* iOS touch containment: movement input must never scroll the document */
+html,body,#app,#game,.hud,.joy,.controls,.controls button{
+  overscroll-behavior:none!important;
+  -webkit-overflow-scrolling:auto!important;
+}
+.joy,.controls button{
+  touch-action:none!important;
+  -webkit-user-select:none!important;
+  user-select:none!important;
+  -webkit-touch-callout:none!important;
+}
+@media(pointer:coarse){
+  html,body{overflow:hidden!important;position:fixed!important;inset:0!important}
+  #app{overflow:hidden!important;contain:strict}
+}
