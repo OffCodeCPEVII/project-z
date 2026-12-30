@@ -25,7 +25,7 @@ app.innerHTML = `
     </div>
   </div>
   <div class="joy" id="joy"></div><div class="toast" id="toast"></div>
-  <div class="overlay" id="intro"><div class="modal"><h1>PROJECT Z</h1><p>THE DEAD DISTRICT<br>Scavenge. Survive. Keep moving.<br><br>Desktop: WASD to move · Mouse to aim and fire · R to reload<br>Mobile: left joystick to move · FIRE to shoot</p><button class="start" id="start">ENTER THE DISTRICT</button></div></div>
+  <div class="rotate-screen" id="rotateScreen"><div class="rotate-card"><div class="rotate-icon">▱</div><b>ROTATE YOUR DEVICE</b><span>PROJECT Z is designed for landscape play</span></div></div>\n  <div class="overlay" id="intro"><div class="modal"><h1>PROJECT Z</h1><p>THE DEAD DISTRICT<br>Scavenge. Survive. Keep moving.<br><br>Desktop: WASD to move · Mouse to aim and fire · R to reload<br>Mobile: left joystick to move · FIRE to shoot</p><button class="start" id="start">ENTER THE DISTRICT</button></div></div>
   <div class="overlay" id="dead" style="display:none"><div class="modal"><h1>YOU DIED</h1><p id="final">The district has claimed another survivor.</p><button class="start" id="retry">TRY AGAIN</button></div></div>
 `;
 
@@ -171,7 +171,7 @@ let scene;
 game.events.on('ready',()=>{});
 game.scene.start('district');
 game.events.on('step',()=>{scene=game.scene.getScene('district');});
-document.getElementById('start').addEventListener('click',()=>{gameState.started=true;ui.intro.style.display='none';scene?.updateHud();});
+document.getElementById('start').addEventListener('click',async()=>{gameState.started=true;ui.intro.style.display='none';scene?.updateHud();try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();if(screen.orientation?.lock)await screen.orientation.lock('landscape');}catch(_){}});
 document.getElementById('retry').addEventListener('click',()=>{Object.assign(gameState,{started:true,hp:100,ammo:12,reserve:60,kills:0,xp:0,level:1,reloading:false,move:{x:0,y:0},lastShot:0});ui.dead.style.display='none';game.scene.restart('district');setTimeout(()=>{scene=game.scene.getScene('district');scene.updateHud();},100);});
 document.getElementById('reload').addEventListener('pointerdown',e=>{if(layoutMode){e.preventDefault();return;}e.preventDefault();scene?.reload();});
 const fire=document.getElementById('fire');
@@ -296,4 +296,4 @@ function preventTouchScroll(e){e.preventDefault();}
   el.addEventListener('gesturestart',preventTouchScroll,{passive:false});
 });
 document.addEventListener('gesturestart',preventTouchScroll,{passive:false});
-\nwindow.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='r')scene?.reload();});
+window.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='r')scene?.reload();});
