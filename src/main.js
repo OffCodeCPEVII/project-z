@@ -143,22 +143,26 @@ const fire=document.getElementById('fire');
 let firePointerId=null;
 fire.addEventListener('pointerdown',e=>{
   e.preventDefault();
+  if(firePointerId!==null)return;
   firePointerId=e.pointerId;
-  fire.setPointerCapture(firePointerId);
+  try{fire.setPointerCapture(firePointerId);}catch(_){}
   gameState.fireHeld=true;
   gameState.aim={x:e.clientX,y:e.clientY};
 });
-fire.addEventListener('pointermove',e=>{
+window.addEventListener('pointermove',e=>{
   if(e.pointerId!==firePointerId)return;
   e.preventDefault();
   gameState.aim={x:e.clientX,y:e.clientY};
-});
+},{passive:false});
 function stopFiring(e){
-  if(firePointerId!==null && e.pointerId!==undefined && e.pointerId!==firePointerId)return;
+  if(firePointerId===null)return;
+  if(e.pointerId!==undefined&&e.pointerId!==firePointerId)return;
   firePointerId=null;
   gameState.fireHeld=false;
 }
-['pointerup','pointercancel','lostpointercapture'].forEach(ev=>fire.addEventListener(ev,stopFiring));
+window.addEventListener('pointerup',stopFiring);
+window.addEventListener('pointercancel',stopFiring);
+fire.addEventListener('lostpointercapture',stopFiring);
 const joy=document.getElementById('joy');let joyId=null;
 joy.addEventListener('pointerdown',e=>{e.preventDefault();joyId=e.pointerId;joy.setPointerCapture(joyId);moveJoy(e);});
 joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId){e.preventDefault();moveJoy(e);}});
