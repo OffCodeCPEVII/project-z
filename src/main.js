@@ -222,7 +222,7 @@ class District extends Phaser.Scene{
   }
 }
 
-const config={type:Phaser.AUTO,parent:'game',backgroundColor:'#303b36',scale:{mode:Phaser.Scale.RESIZE,width:'100%',height:'100%'},physics:{default:'arcade',arcade:{debug:false}},render:{antialias:false,pixelArt:true,roundPixels:true},scene:[District]};
+const config={type:Phaser.AUTO,parent:'game',backgroundColor:'#303b36',scale:{mode:Phaser.Scale.FIT,width:960,height:540,autoCenter:Phaser.Scale.CENTER_BOTH},physics:{default:'arcade',arcade:{debug:false}},render:{antialias:false,pixelArt:true,roundPixels:true},scene:[District]};
 const game=new Phaser.Game(config);
 let scene;
 game.events.on('ready',()=>{});
