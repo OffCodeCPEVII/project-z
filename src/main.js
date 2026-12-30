@@ -99,6 +99,8 @@ class District extends Phaser.Scene{
     const now=this.time.now;if(now-gameState.lastShot<230)return;gameState.lastShot=now;gameState.ammo--;
     const target=this.cameras.main.getWorldPoint(pointer.x,pointer.y);
     this.fireBullet(target.x,target.y);this.updateHud();
+    // Automatically reload as soon as the magazine becomes empty.
+    if(gameState.ammo===0&&gameState.reserve>0)this.reload();
   }
   fireBullet(tx,ty){
     const a=Phaser.Math.Angle.Between(this.player.x,this.player.y,tx,ty),sx=this.player.x+Math.cos(a)*18,sy=this.player.y+Math.sin(a)*18;
@@ -118,7 +120,19 @@ class District extends Phaser.Scene{
   }
   toast(t){ui.toast.textContent=t;ui.toast.style.opacity=1;this.time.delayedCall(1000,()=>ui.toast.style.opacity=0);}
   updateHud(){ui.hp.textContent=gameState.hp+' / 100';ui.ammo.textContent=gameState.ammo+' / '+gameState.reserve;ui.kills.textContent=gameState.kills;ui.level.textContent=String(gameState.level).padStart(2,'0');ui.mission.textContent='Eliminate infected: '+gameState.kills+' / 10';ui.xp.textContent='XP '+gameState.xp+' / 100';}
-  reload(){if(gameState.reloading||gameState.ammo===12||gameState.reserve<=0)return;gameState.reloading=true;this.toast('RELOADING');this.time.delayedCall(1050,()=>{const n=Math.min(12-gameState.ammo,gameState.reserve);gameState.ammo+=n;gameState.reserve-=n;gameState.reloading=false;this.updateHud();});}
+  reload(){
+    if(gameState.reloading||gameState.ammo===12)return;
+    if(gameState.reserve<=0){if(gameState.ammo===0)this.toast('OUT OF AMMO');return;}
+    gameState.reloading=true;
+    this.toast('RELOADING');
+    this.time.delayedCall(1050,()=>{
+      const n=Math.min(12-gameState.ammo,gameState.reserve);
+      gameState.ammo+=n;
+      gameState.reserve-=n;
+      gameState.reloading=false;
+      this.updateHud();
+    });
+  }
   gameOver(){gameState.started=false;ui.final.textContent='Infected eliminated: '+gameState.kills+' · Level '+gameState.level;ui.dead.style.display='grid';}
   update(){
     if(!gameState.started||gameState.hp<=0)return;
